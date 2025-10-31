@@ -1,43 +1,44 @@
 'use client'
 
-import { WalletError } from '@solana/wallet-adapter-base'
+import dynamic from 'next/dynamic'
+import { AnchorProvider } from '@coral-xyz/anchor'
 import {
-  AnchorWallet,
-  ConnectionProvider,
-  useConnection,
-  useWallet,
-  WalletProvider,
+    AnchorWallet,
+    useConnection,
+    useWallet,
+    ConnectionProvider,
+    WalletProvider,
 } from '@solana/wallet-adapter-react'
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui'
-import dynamic from 'next/dynamic'
-import { ReactNode, useCallback, useMemo } from 'react'
-import { useCluster } from '../cluster/cluster-data-access'
-import '@solana/wallet-adapter-react-ui/styles.css'
-import { AnchorProvider } from '@coral-xyz/anchor'
+import { ReactNode, useCallback } from 'react'
+import { WalletAdapterNetwork, WalletError } from '@solana/wallet-adapter-base'
+import { clusterApiUrl } from '@solana/web3.js'
+import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets'
 
 export const WalletButton = dynamic(async () => (await import('@solana/wallet-adapter-react-ui')).WalletMultiButton, {
-  ssr: false,
+    ssr: false,
 })
 
 export function SolanaProvider({ children }: { children: ReactNode }) {
-  const { cluster } = useCluster()
-  const endpoint = useMemo(() => cluster.endpoint, [cluster])
-  const onError = useCallback((error: WalletError) => {
-    console.error(error)
-  }, [])
+    const network = WalletAdapterNetwork.Devnet
+    const endpoint = clusterApiUrl(network)
+    const wallets = [new PhantomWalletAdapter()]
+    const onError = useCallback((error: WalletError) => {
+        console.error(error)
+    }, [])
 
-  return (
-    <ConnectionProvider endpoint={endpoint}>
-      <WalletProvider wallets={[]} onError={onError} autoConnect={true}>
-        <WalletModalProvider>{children}</WalletModalProvider>
-      </WalletProvider>
-    </ConnectionProvider>
-  )
+    return (
+        <ConnectionProvider endpoint={endpoint}>
+            <WalletProvider wallets={wallets} onError={onError} autoConnect={true}>
+                <WalletModalProvider>{children}</WalletModalProvider>
+            </WalletProvider>
+        </ConnectionProvider>
+    )
 }
 
 export function useAnchorProvider() {
-  const { connection } = useConnection()
-  const wallet = useWallet()
+    const { connection } = useConnection()
+    const wallet = useWallet()
 
-  return new AnchorProvider(connection, wallet as AnchorWallet, { commitment: 'confirmed' })
+    return new AnchorProvider(connection, wallet as AnchorWallet, { commitment: 'confirmed' })
 }
