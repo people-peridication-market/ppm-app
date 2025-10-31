@@ -4,8 +4,9 @@ import { clusterApiUrl, Connection } from '@solana/web3.js'
 import { atom, useAtomValue, useSetAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { createContext, ReactNode, useContext } from 'react'
+import toast from 'react-hot-toast'
 
-export interface SolanaCluster {
+export interface Cluster {
   name: string
   endpoint: string
   network?: ClusterNetwork
@@ -22,7 +23,7 @@ export enum ClusterNetwork {
 // By default, we don't configure the mainnet-beta cluster
 // The endpoint provided by clusterApiUrl('mainnet-beta') does not allow access from the browser due to CORS restrictions
 // To use the mainnet-beta cluster, provide a custom endpoint
-export const defaultClusters: SolanaCluster[] = [
+export const defaultClusters: Cluster[] = [
   {
     name: 'devnet',
     endpoint: clusterApiUrl('devnet'),
@@ -36,10 +37,10 @@ export const defaultClusters: SolanaCluster[] = [
   },
 ]
 
-const clusterAtom = atomWithStorage<SolanaCluster>('solana-cluster', defaultClusters[0])
-const clustersAtom = atomWithStorage<SolanaCluster[]>('solana-clusters', defaultClusters)
+const clusterAtom = atomWithStorage<Cluster>('solana-cluster', defaultClusters[0])
+const clustersAtom = atomWithStorage<Cluster[]>('solana-clusters', defaultClusters)
 
-const activeClustersAtom = atom<SolanaCluster[]>((get) => {
+const activeClustersAtom = atom<Cluster[]>((get) => {
   const clusters = get(clustersAtom)
   const cluster = get(clusterAtom)
   return clusters.map((item) => ({
@@ -48,19 +49,18 @@ const activeClustersAtom = atom<SolanaCluster[]>((get) => {
   }))
 })
 
-const activeClusterAtom = atom<SolanaCluster>((get) => {
+const activeClusterAtom = atom<Cluster>((get) => {
   const clusters = get(activeClustersAtom)
 
   return clusters.find((item) => item.active) || clusters[0]
 })
 
 export interface ClusterProviderContext {
-  cluster: SolanaCluster
-  clusters: SolanaCluster[]
-  addCluster: (cluster: SolanaCluster) => void
-  deleteCluster: (cluster: SolanaCluster) => void
-  setCluster: (cluster: SolanaCluster) => void
-
+  cluster: Cluster
+  clusters: Cluster[]
+  addCluster: (cluster: Cluster) => void
+  deleteCluster: (cluster: Cluster) => void
+  setCluster: (cluster: Cluster) => void
   getExplorerUrl(path: string): string
 }
 
@@ -75,18 +75,18 @@ export function ClusterProvider({ children }: { children: ReactNode }) {
   const value: ClusterProviderContext = {
     cluster,
     clusters: clusters.sort((a, b) => (a.name > b.name ? 1 : -1)),
-    addCluster: (cluster: SolanaCluster) => {
+    addCluster: (cluster: Cluster) => {
       try {
         new Connection(cluster.endpoint)
         setClusters([...clusters, cluster])
       } catch (err) {
-        console.error(`${err}`)
+        toast.error(`${err}`)
       }
     },
-    deleteCluster: (cluster: SolanaCluster) => {
+    deleteCluster: (cluster: Cluster) => {
       setClusters(clusters.filter((item) => item.name !== cluster.name))
     },
-    setCluster: (cluster: SolanaCluster) => setCluster(cluster),
+    setCluster: (cluster: Cluster) => setCluster(cluster),
     getExplorerUrl: (path: string) => `https://explorer.solana.com/${path}${getClusterUrlParam(cluster)}`,
   }
   return <Context.Provider value={value}>{children}</Context.Provider>
@@ -96,7 +96,7 @@ export function useCluster() {
   return useContext(Context)
 }
 
-function getClusterUrlParam(cluster: SolanaCluster): string {
+function getClusterUrlParam(cluster: Cluster): string {
   let suffix = ''
   switch (cluster.network) {
     case ClusterNetwork.Devnet:

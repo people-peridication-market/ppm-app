@@ -1,7 +1,7 @@
 'use client'
 
-import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token'
-import { useConnection, useWallet } from '@solana/wallet-adapter-react'
+import {TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID} from '@solana/spl-token'
+import {useConnection, useWallet} from '@solana/wallet-adapter-react'
 import {
   Connection,
   LAMPORTS_PER_SOL,
@@ -11,7 +11,8 @@ import {
   TransactionSignature,
   VersionedTransaction,
 } from '@solana/web3.js'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 
 export function useGetBalance({ address }: { address: PublicKey }) {
   const { connection } = useConnection()
@@ -52,7 +53,6 @@ export function useGetTokenAccounts({ address }: { address: PublicKey }) {
 
 export function useTransferSol({ address }: { address: PublicKey }) {
   const { connection } = useConnection()
-  // const transactionToast = useTransactionToast()
   const wallet = useWallet()
   const client = useQueryClient()
 
@@ -82,13 +82,11 @@ export function useTransferSol({ address }: { address: PublicKey }) {
         return
       }
     },
-    onSuccess: async (signature) => {
+    onSuccess: (signature) => {
       if (signature) {
-        // TODO: Add back Toast
-        // transactionToast(signature)
-        console.log('Transaction sent', signature)
+        toast.success(`Transaction successful! ${signature}`)
       }
-      await Promise.all([
+      return Promise.all([
         client.invalidateQueries({
           queryKey: ['get-balance', { endpoint: connection.rpcEndpoint, address }],
         }),
@@ -97,16 +95,14 @@ export function useTransferSol({ address }: { address: PublicKey }) {
         }),
       ])
     },
-    onError: (error) => {
-      // TODO: Add Toast
-      console.error(`Transaction failed! ${error}`)
+    onError: (error: unknown) => {
+      toast.error(`Transaction failed! ${error}`)
     },
   })
 }
 
 export function useRequestAirdrop({ address }: { address: PublicKey }) {
   const { connection } = useConnection()
-  // const transactionToast = useTransactionToast()
   const client = useQueryClient()
 
   return useMutation({
@@ -120,11 +116,9 @@ export function useRequestAirdrop({ address }: { address: PublicKey }) {
       await connection.confirmTransaction({ signature, ...latestBlockhash }, 'confirmed')
       return signature
     },
-    onSuccess: async (signature) => {
-      // TODO: Add back Toast
-      // transactionToast(signature)
-      console.log('Airdrop sent', signature)
-      await Promise.all([
+    onSuccess: (signature) => {
+      toast.success(`Transaction successful! ${signature}`)
+      return Promise.all([
         client.invalidateQueries({
           queryKey: ['get-balance', { endpoint: connection.rpcEndpoint, address }],
         }),
